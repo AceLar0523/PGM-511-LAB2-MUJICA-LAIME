@@ -1,20 +1,31 @@
-import { Component, ElementRef, OnInit, OnDestroy, ViewChild, AfterViewInit } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  OnInit,
+  OnDestroy,
+  ViewChild,
+  AfterViewInit,
+  HostListener,
+} from '@angular/core';
 import * as THREE from 'three';
 
 @Component({
   selector: 'app-fondo',
   standalone: true,
   template: `<div #rendererContainer class="fondo-360"></div>`,
-  styles: [`
-    .fondo-360 {
-      width: 100vw;
-      height: 100vh;
-      position: fixed;
-      top: 0;
-      left: 0;
-      z-index: -1; /* Asegura que esté detrás del login */
-    }
-  `]
+  styles: [
+    `
+      .fondo-360 {
+        width: 100vw;
+        height: 100vh;
+        position: fixed;
+        top: 0;
+        left: 0;
+        z-index: -1;
+        background-color: #000; /* Color base */
+      }
+    `,
+  ],
 })
 export class FondoComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('rendererContainer') rendererContainer!: ElementRef;
@@ -25,62 +36,76 @@ export class FondoComponent implements OnInit, AfterViewInit, OnDestroy {
   private sphere!: THREE.Mesh;
   private animationId!: number;
 
-  constructor() {}
-
   ngOnInit(): void {
     this.initThree();
   }
 
   ngAfterViewInit(): void {
+    // Añadimos el canvas al DOM
     this.rendererContainer.nativeElement.appendChild(this.renderer.domElement);
     this.animate();
   }
 
   private initThree(): void {
-    // 1. Escena
     this.scene = new THREE.Scene();
 
-    // 2. Cámara (Campo de visión, Proporción, Cerca, Lejos)
-    this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
-    
-    // 3. Renderizador
-    this.renderer = new THREE.WebGLRenderer({ antialias: true });
-    this.renderer.setSize(window.innerWidth, window.innerHeight);
-
-    // 4. Geometría de la esfera (invertida para verla desde adentro)
-    const geometry = new THREE.SphereGeometry(500, 60, 40);
-    geometry.scale(-1, 1, 1); // Invertimos la esfera
-
-    // 5. Cargar la textura (Tu archivo SVG)
-    const loader = new THREE.TextureLoader();
-    // Asegúrate de que tu archivo svg esté en la carpeta /public
-    const texture = loader.load('../../../../assets/fondo.jpg'); 
-
-    const material = new THREE.MeshBasicMaterial({ map: texture });
-    this.sphere = new THREE.Mesh(geometry, material);
-
-    this.scene.add(this.sphere);
-
-    // Posición inicial de la cámara
+    // Cámara con FOV de 75
+    this.camera = new THREE.PerspectiveCamera(
+      75,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      1000,
+    );
     this.camera.position.set(0, 0, 0.1);
 
-    // Ajuste al cambiar tamaño de ventana
-    window.addEventListener('resize', () => this.onWindowResize());
+    this.renderer = new THREE.WebGLRenderer({ antialias: true });
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.renderer.setPixelRatio(window.devicePixelRatio);
+
+    //Una esfera grande
+    const geometry = new THREE.SphereGeometry(500, 60, 40);
+    //Invertimos la geometría para que la imagen se vea por DENTRO
+    geometry.scale(-1, 1, 1);
+
+    const loader = new THREE.TextureLoader();
+
+    //archivo en /public/assets se llama 'fondo.jpg', usa esa ruta:
+    const texture = loader.load(
+      'assets/estrellas.jpg',
+      () => {
+        console.log('Imagen cargada correctamente');
+      },
+      undefined,
+      (err) => {
+        console.error('Error cargando la imagen:', err);
+      },
+    );
+
+    // Mapeamos la textura a la esfera
+    const material = new THREE.MeshBasicMaterial({ map: texture });
+    this.sphere = new THREE.Mesh(geometry, material);
+    this.scene.add(this.sphere);
   }
 
   private animate(): void {
     this.animationId = requestAnimationFrame(() => this.animate());
 
-    // Rotación lenta automática para efecto 360
-    this.sphere.rotation.y += 0.001;
+    // Rotación suave
+    if (this.sphere) {
+      this.sphere.rotation.y += 0.0015;
+    }
 
     this.renderer.render(this.scene, this.camera);
   }
 
-  private onWindowResize(): void {
-    this.camera.aspect = window.innerWidth / window.innerHeight;
-    this.camera.updateProjectionMatrix();
-    this.renderer.setSize(window.innerWidth, window.innerHeight);
+  // Ajustar si el usuario cambia el tamaño del navegador
+  @HostListener('window:resize')
+  onWindowResize() {
+    if (this.camera && this.renderer) {
+      this.camera.aspect = window.innerWidth / window.innerHeight;
+      this.camera.updateProjectionMatrix();
+      this.renderer.setSize(window.innerWidth, window.innerHeight);
+    }
   }
 
   ngOnDestroy(): void {
