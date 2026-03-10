@@ -62,14 +62,12 @@ export class FondoComponent implements OnInit, AfterViewInit, OnDestroy {
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.setPixelRatio(window.devicePixelRatio);
 
-    //Una esfera grande
     const geometry = new THREE.SphereGeometry(500, 60, 40);
     //Invertimos la geometría para que la imagen se vea por DENTRO
     geometry.scale(-1, 1, 1);
 
     const loader = new THREE.TextureLoader();
 
-    //archivo en /public/assets se llama 'fondo.jpg', usa esa ruta:
     const texture = loader.load(
       'assets/estrellas.jpg',
       () => {
