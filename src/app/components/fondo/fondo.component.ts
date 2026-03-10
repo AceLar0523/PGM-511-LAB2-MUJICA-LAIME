@@ -54,7 +54,7 @@ export class FondoComponent implements OnInit, AfterViewInit, OnDestroy {
     // 5. Cargar la textura (Tu archivo SVG)
     const loader = new THREE.TextureLoader();
     // Asegúrate de que tu archivo svg esté en la carpeta /public
-    const texture = loader.load('assets/tu-fondo.svg'); 
+    const texture = loader.load('../../../../assets/fondo.jpg'); 
 
     const material = new THREE.MeshBasicMaterial({ map: texture });
     this.sphere = new THREE.Mesh(geometry, material);
